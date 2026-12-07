@@ -5,6 +5,10 @@ listed here.
 
 ## Unreleased
 
+**Automated dependency bump.**
+- linux 6.18.65 -> 6.18.67
+
+
 - Docs: TOOLS.md, COMPARISON.md and the software image source no longer
   say omcid reads the slot record, which it stopped doing in the entry
   below. The slot record keeps its key order for the exporter, which reads
