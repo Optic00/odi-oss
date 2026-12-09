@@ -1,4 +1,4 @@
-# odi replay blob: table=sdkinit version=1 records=1801 crc32=0xb9d0f562
+# odi replay blob: table=sdkinit version=1 records=1796 crc32=0xdab807ae
 #
 # The source of /lib/firmware/odi/sdkinit.bin: replayblob.py build-tables turns
 # this file into the blob the image ships. One line per record, in replay
@@ -981,11 +981,6 @@ port REG off=0x00000000 val=0x0000fffb  # PHY_ACCESS_DATA
 port REG off=0x00000004 val=0x0061b844  # PHY_ACCESS_CMD
 port REG off=0x00000004 val=0x0021b906  # PHY_ACCESS_CMD
 port REG off=0x00000004 val=0x0021b906  # PHY_ACCESS_CMD
-mirror REG off=0x0001c094 val=0x00000003
-mirror REG off=0x0001c094 val=0x00000013
-mirror REG off=0x0001c094 val=0x00000033
-mirror REG off=0x0001c094 val=0x00000033
-mirror REG off=0x0001c094 val=0x00000033
 cpu REG off=0x00023030 val=0x00000100
 cpu REG off=0x00023030 val=0x00000300
 rldp REG off=0x0001a000 val=0x00000000

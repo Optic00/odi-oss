@@ -5,6 +5,13 @@ listed here.
 
 ## Unreleased
 
+- sdkinit: the `mirror` verb is a named step in the driver instead of
+  five replayed records (`MIRROR_SETUP`: CPU port as monitor, no source
+  port). It writes the same registers and values in the same order, the
+  reads included, so the boot register stream is unchanged.
+  `replayblob.py trim-sdkinit-named` takes such a verb's records out of
+  the generator output and refuses when they differ from the step.
+
 - DNS: new odi-only key `DNS_SERVERS` (1 to 3 IPv4 addresses) so
   `NTP_SERVER` and `SYSLOG_SERVER` can be host names. `/etc/resolv.conf`
   is a link in the image to `/var/run/resolv.conf`, written at boot (by

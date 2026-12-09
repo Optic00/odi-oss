@@ -22,7 +22,7 @@
 #include "../kernel/extra/drivers/net/ethernet/odi/odi_gpon_init.c"
 
 /* The record counts of the shipped tables. */
-#define SDKINIT_RECORDS		1801U
+#define SDKINIT_RECORDS		1796U
 #define MODLOAD_RECORDS		725U
 #define GPON_INIT_RECORDS	800U
 
@@ -99,7 +99,7 @@ static void test_shipped_tables_parse(void)
 	struct odi_replay_fw fw;
 
 	CHECK(odi_replay_fw_load(ODI_REPLAY_TABLE_SDKINIT, &fw) == 0 &&
-	      fw.blob.count == SDKINIT_RECORDS, "sdkinit.bin parses, 1801 records");
+	      fw.blob.count == SDKINIT_RECORDS, "sdkinit.bin parses, 1796 records");
 	odi_replay_fw_release(&fw);
 	CHECK(odi_replay_fw_load(ODI_REPLAY_TABLE_MODLOAD, &fw) == 0 &&
 	      fw.blob.count == MODLOAD_RECORDS, "modload.bin parses, 725 records");

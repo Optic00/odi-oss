@@ -105,6 +105,7 @@ static void test_zero_event_verb_ok(void)
 /* The list of verbs that may be empty matches the table both ways: a verb
  * that lost its records (a generation gap) is not on it and fails, and a
  * verb on it that gained records is noticed here so the list is trimmed.
+ * A verb written as a named step has no records either, and must not.
  */
 static void test_empty_list_matches_table(void)
 {
@@ -112,13 +113,16 @@ static void test_empty_list_matches_table(void)
 
 	for (id = 0; id < ODI_SDKINIT_VERB_ID_COUNT; id++) {
 		int n = verb_record_count((int)id);
+		int none = odi_switch_sdkinit_verb_may_be_empty(id) ||
+			   odi_switch_sdkinit_steps[id] != NULL;
 
 		CHECK(n >= 0, "test setup: sdkinit.bin loads");
-		if ((n == 0) != odi_switch_sdkinit_verb_may_be_empty(id)) {
-			fprintf(stderr, "  verb %s: %d records, may_be_empty %d\n",
+		if ((n == 0) != none) {
+			fprintf(stderr, "  verb %s: %d records, may_be_empty %d, named step %d\n",
 				odi_switch_sdkinit_verb_names[id], n,
-				odi_switch_sdkinit_verb_may_be_empty(id));
-			CHECK(0, "a verb has no records exactly when it is listed as may be empty");
+				odi_switch_sdkinit_verb_may_be_empty(id),
+				odi_switch_sdkinit_steps[id] != NULL);
+			CHECK(0, "a verb has no records exactly when it may be empty or is a named step");
 		}
 	}
 }

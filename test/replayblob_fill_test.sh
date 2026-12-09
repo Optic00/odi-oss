@@ -7,8 +7,9 @@
 # modload.bin to the generator output they were compacted from:
 #
 # 1. Expanding each shipped blob gives that output byte for byte (its
-#    SHA-256 below, the blob as mksdkinit.py wrote it, and as mkmodload.py
-#    plus the production filter and trim-modload-gpon wrote it), and compacting the expansion gives the
+#    SHA-256 below, the blob as mksdkinit.py plus trim-sdkinit-named wrote
+#    it, and as mkmodload.py plus the production filter and
+#    trim-modload-gpon wrote it), and compacting the expansion gives the
 #    shipped blob back. A regenerated blob updates the hash here.
 # 2. compact on synthetic records: a sweep from FILL_MIN_ROWS rows on
 #    becomes one call, a shorter one or a row with data stays, a run does
@@ -21,7 +22,7 @@ cd "$(dirname "$0")/.."
 # The replay tables the test reads, built from tools/regtrace/tables/.
 python3 tools/regtrace/replayblob.py build-tables
 
-SDKINIT_EXPANDED_SHA256=defb1db3727d85a507bd6dce5467cb1388334cff6fa51baafec6423517d6e1cd
+SDKINIT_EXPANDED_SHA256=60d2f614b64c4b9d069c8c75e3737e1abee5ff7a512878023ead273d27d4fca4
 MODLOAD_EXPANDED_SHA256=0fb7fc7932c74c3412ab4674e998b4702a478e3ddde6eefab05602487b242b8c
 
 python3 - "$SDKINIT_EXPANDED_SHA256" "$MODLOAD_EXPANDED_SHA256" <<'PY'
@@ -49,6 +50,15 @@ for name, want in (("sdkinit", sys.argv[1]), ("modload", sys.argv[2])):
           "%s.bin expands to the generator output byte for byte" % name)
     check(rb.compact(full) == shipped, "%s.bin is the compacted generator output" % name)
     check(rb.expand(full) == full, "%s: expanding a blob without calls changes nothing" % name)
+    if name == "sdkinit":
+        verbs = {rb._RECORD_SWITCH.unpack(r)[3] for r in rb.unpack(full)[2]}
+        check(not verbs & {rb.SDKINIT_VERBS.index(v) for v in rb.SDKINIT_NAMED},
+              "sdkinit.bin holds no record of a verb written as a named step")
+        try:
+            rb.trim_sdkinit_named(full)
+            check(False, "trim-sdkinit-named refuses a blob whose named verbs are gone")
+        except ValueError:
+            pass
 
 
 def calls(records):

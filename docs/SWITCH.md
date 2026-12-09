@@ -74,6 +74,23 @@ register writes and keeps its own record, and row 1 is written again after
 the fill. The replay log counts a fill as one record (`vlan` 157, not
 4,251).
 
+### Named steps
+
+A verb whose writes are understood can leave the replay: the driver writes
+it as a named step (`odi_switch_sdkinit_steps[]` in
+`odi_switch_sdkinit.c`), and its records are taken out of `sdkinit.bin`
+(`replayblob.py trim-sdkinit-named`, which refuses unless the records are
+exactly the writes the step makes). A step keeps the read before each
+write and the capture's order, repeats included, so the bus sees what it
+saw when the verb was replayed; `test/odi_switch_sdkinit_replay_test.sh`
+and `test/boot_golden_test.sh` hold it to that.
+
+- **mirror**: `MIRROR_SETUP` with the CPU port as the monitor port, `RX`
+  and `TX` set and no source port, so nothing is copied. The field layout
+  is the register table's (bits 19:16, 6, 5, 4 and 1:0); which field is
+  which agrees with the description of another open implementation for
+  this chip. Bit 6 is left at 0, as the capture leaves it.
+
 ### Board init
 
 The stock board code sets up the switch core, the LED controller and the

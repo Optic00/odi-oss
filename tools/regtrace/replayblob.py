@@ -67,6 +67,13 @@ after the gpon_init PONMAC reset, by gpon_init or by the driver code that
 took over a GPON_INIT_TRIMMED sweep: the shipped modload.bin is the filtered
 mkmodload.py output trimmed this way, then compacted.
 
+    replayblob.py trim-sdkinit-named <in-sdkinit.bin> <out.bin>
+
+removes the records of the sdkinit verbs the driver writes as a named
+step (SDKINIT_NAMED), after checking that each verb's records are exactly
+the register writes its step makes: the shipped sdkinit.bin is the
+mksdkinit.py output trimmed this way, then compacted.
+
 Format (kernel/extra/drivers/net/ethernet/odi/odi_replay_blob.h is the C
 side and must agree field for field). Every multi-byte field is
 big-endian, the byte order of the RTL9602C, and nothing depends on a C
@@ -843,6 +850,41 @@ def trim_modload_gpon(modload, gpon_init):
     return pack(TABLE_MODLOAD, kept)
 
 
+# The sdkinit verbs the driver writes as a named step instead of replaying
+# them (odi_switch_sdkinit_steps[] in odi_switch_sdkinit.c), each with the
+# (offset, value) register writes its step makes, in order. A verb's records
+# must be exactly these, or trim_sdkinit_named() refuses.
+SDKINIT_NAMED = {
+    "mirror": [(0x1c094, 0x03), (0x1c094, 0x13),
+               (0x1c094, 0x33), (0x1c094, 0x33), (0x1c094, 0x33)],
+}
+
+
+def trim_sdkinit_named(data):
+    """An sdkinit blob without the records of the SDKINIT_NAMED verbs, as
+    bytes. Raises ValueError when a named verb's records are not exactly
+    the writes its step makes, so a capture of another shape is never
+    trimmed by guess.
+    """
+    table, _crc, records = unpack(data)
+    if table != TABLE_SDKINIT:
+        raise ValueError("not an sdkinit blob (table %s)" % TABLE_NAMES[table])
+    named = {SDKINIT_VERBS.index(v): w for v, w in SDKINIT_NAMED.items()}
+    seen = {verb: [] for verb in named}
+    kept = []
+    for rec in records:
+        kind, _cat, _grp, verb, _tbl, _n, offset, value, *_w = _RECORD_SWITCH.unpack(rec)
+        if verb not in named:
+            kept.append(rec)
+            continue
+        seen[verb].append((offset, value) if kind == KIND_REG else (KIND_NAMES[kind], offset))
+    for verb, want in named.items():
+        if seen[verb] != want:
+            raise ValueError("%s: the records are not the writes of its named step"
+                             % SDKINIT_VERBS[verb])
+    return pack(TABLE_SDKINIT, kept)
+
+
 def _transform(argv, fn):
     with open(argv[2], "rb") as f:
         data = f.read()
@@ -869,6 +911,9 @@ def main(argv):
             sys.exit("replayblob.py: %s: %s" % (argv[2], e))
         with open(argv[4], "wb") as f:
             f.write(out)
+        return
+    if len(argv) == 4 and argv[1] == "trim-sdkinit-named":
+        _transform(argv, trim_sdkinit_named)
         return
     if len(argv) == 4 and argv[1] == "trim-gpon":
         with open(argv[2], "rb") as f:

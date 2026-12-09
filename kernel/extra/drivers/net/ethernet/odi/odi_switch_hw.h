@@ -444,6 +444,20 @@ static inline uint32_t ODI_SW_PORT_ISOLATION_EGRESS_SET(uint32_t reg, uint32_t i
 	return (reg & ~(0x7ffU << sh)) | ((val & 0x7ffU) << sh);
 }
 
+/* MIRROR_SETUP: 0x01c094, the one port mirror. SOURCE_PORTS (bits 19:16,
+ * one bit a port) are the ports whose frames are copied, RX and TX which
+ * of their frames (received, sent), MONITOR_PORT (bits 1:0) the port the
+ * copies leave on. No source port, no copy. Bit 6 is a field the register
+ * table has and nothing here writes.
+ */
+#define ODI_SW_MIRROR_SETUP_OFF		0x1c094U
+#define ODI_SW_MIRROR_SETUP_TX		(1U << 5)
+#define ODI_SW_MIRROR_SETUP_RX		(1U << 4)
+static inline uint32_t ODI_SW_MIRROR_SETUP_MONITOR_PORT_SET(uint32_t reg, uint32_t val)
+{
+	return (reg & ~(0x3U << 0)) | ((val & 0x3U) << 0);
+}
+
 /* IPMC_VLAN_LEAK: 0x01c030, 4 ports packed 1 bit each */
 #define ODI_SW_IPMC_VLAN_LEAK_BASE	0x1c030U	/* 4 items packed, 1 bits each */
 #define ODI_SW_IPMC_VLAN_LEAK(n)	((void)(uint32_t)(n), ODI_SW_IPMC_VLAN_LEAK_BASE)	/* compat: same word for every item, 0..3 */

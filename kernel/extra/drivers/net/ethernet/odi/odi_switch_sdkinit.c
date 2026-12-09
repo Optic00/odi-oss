@@ -14,6 +14,7 @@
 #include "odi_replay_blob.h"
 #include "odi_switch_reg.h"
 #include "odi_switch_dal.h"	/* odi_switch_replay_call() */
+#include "odi_switch_hw.h"
 
 #ifdef __KERNEL__
 #include <linux/jiffies.h>
@@ -85,6 +86,46 @@ static unsigned int odi_switch_sdkinit_apply(const struct odi_replay_blob *blob,
 	return odi_replay_run(blob, &opts);
 }
 
+/* A register write of a named step, with the read before it that every
+ * replayed register record makes (odi_replay.h): the bus sees the same
+ * read, then write, as when the step was a replay.
+ */
+static void odi_switch_sdkinit_write(uint32_t off, uint32_t val)
+{
+	(void)odi_reg_read(off);
+	odi_reg_write(off, val);
+}
+
+#define ODI_SDKINIT_CPU_PORT	3U
+
+/* mirror: the CPU port as the monitor port, received and sent frames
+ * selected, and no source port, so nothing is copied. The fields go in one
+ * at a time and the last value is written twice more, as the stock SDK
+ * init does; the repeats are kept so the bus sequence stays the one the
+ * boot was qualified with.
+ */
+static unsigned int odi_switch_sdkinit_mirror(void)
+{
+	uint32_t v = ODI_SW_MIRROR_SETUP_MONITOR_PORT_SET(0, ODI_SDKINIT_CPU_PORT);
+	unsigned int i;
+
+	odi_switch_sdkinit_write(ODI_SW_MIRROR_SETUP_OFF, v);
+	v |= ODI_SW_MIRROR_SETUP_RX;
+	odi_switch_sdkinit_write(ODI_SW_MIRROR_SETUP_OFF, v);
+	v |= ODI_SW_MIRROR_SETUP_TX;
+	for (i = 0; i < 3; i++)
+		odi_switch_sdkinit_write(ODI_SW_MIRROR_SETUP_OFF, v);
+	return 5;
+}
+
+/* The verbs written by a named step instead of replayed records. Such a
+ * verb has no records in sdkinit.bin (test/odi_switch_sdkinit_test.c
+ * checks it) and loads no file. Returns the number of writes.
+ */
+static unsigned int (*const odi_switch_sdkinit_steps[ODI_SDKINIT_VERB_ID_COUNT])(void) = {
+	[ODI_SDKINIT_MIRROR] = odi_switch_sdkinit_mirror,
+};
+
 static int odi_switch_sdkinit_verb_is_i2c(unsigned int id)
 {
 	return id == ODI_SDKINIT_I2C || id == ODI_SDKINIT_I2CEN;
@@ -112,6 +153,14 @@ int odi_switch_sdkinit_verb(const char *verb)
 			break;
 	if (id == ODI_SDKINIT_VERB_ID_COUNT)
 		return -ENOENT;
+
+	if (odi_switch_sdkinit_steps[id]) {
+		start = odi_sdkinit_clock();
+		applied = odi_switch_sdkinit_steps[id]();
+		ODI_SDKINIT_LOG("sdkinit verb %s: %u writes in %lu ms\n",
+				verb, applied, odi_sdkinit_clock_ms(start));
+		return 0;
+	}
 
 	rc = odi_replay_fw_load(ODI_REPLAY_TABLE_SDKINIT, &fw);
 	if (rc)
