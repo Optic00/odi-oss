@@ -5,6 +5,10 @@ listed here.
 
 ## Unreleased
 
+**Automated dependency bump.**
+- linux 6.18.67 -> 6.18.68
+
+
 - DNS: new odi-only key `DNS_SERVERS` (1 to 3 IPv4 addresses) so
   `NTP_SERVER` and `SYSLOG_SERVER` can be host names. `/etc/resolv.conf`
   is a link in the image to `/var/run/resolv.conf`, written at boot (by
